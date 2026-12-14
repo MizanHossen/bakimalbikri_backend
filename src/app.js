@@ -8,6 +8,7 @@ import listingsRoutes from './routes/listings.routes.js';
 import ordersRoutes from './routes/orders.routes.js';
 import socialRoutes from './routes/social.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import rolesRoutes from './routes/roles.routes.js';
 
 const app = express();
 
@@ -39,6 +40,7 @@ app.use('/api/v1', listingsRoutes);
 app.use('/api/v1', ordersRoutes);
 app.use('/api/v1', socialRoutes);
 app.use('/api/v1', adminRoutes);
+app.use('/api/v1', rolesRoutes);
 
 app.use((err, _req, res, _next) => {
   console.error('Unhandled API Error:', err);

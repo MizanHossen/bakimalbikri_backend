@@ -68,4 +68,64 @@ router.patch('/admin/listings/:id/moderate', async (req, res, next) => {
   }
 });
 
+router.get('/admin/listings', async (_req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT l.*, u.name AS seller_name
+       FROM listings l
+       JOIN users u ON u.id = l.seller_id
+       ORDER BY l.created_at DESC`
+    );
+    return res.json({ data: rows });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.get('/admin/orders', async (_req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT o.*, l.title AS listing_title, b.name AS buyer_name, s.name AS seller_name
+       FROM orders o
+       JOIN listings l ON l.id = o.listing_id
+       JOIN users b ON b.id = o.buyer_id
+       JOIN users s ON s.id = o.seller_id
+       ORDER BY o.created_at DESC`
+    );
+    return res.json({ data: rows });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.get('/admin/reviews', async (_req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT r.*, u.name AS reviewer_name, s.name AS seller_name
+       FROM reviews r
+       JOIN users u ON u.id = r.reviewer_id
+       JOIN users s ON s.id = r.seller_id
+       ORDER BY r.created_at DESC`
+    );
+    return res.json({ data: rows });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/admin/categories', async (req, res, next) => {
+  try {
+    const { name, nameBn = '', iconKey = 'package' } = req.body;
+    if (!name) return res.status(400).json({ error: 'name is required' });
+    await pool.query('INSERT INTO categories (name, name_bn, icon_key) VALUES (?, ?, ?)', [
+      name,
+      nameBn || name,
+      iconKey,
+    ]);
+    return res.status(201).json({ created: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 export default router;
