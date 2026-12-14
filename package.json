@@ -1,0 +1,39 @@
+{
+  "name": "bakimalbikri-backend",
+  "version": "1.0.0",
+  "description": "Node.js, Express, TiDB Cloud MySQL & Vercel Backend for BakiMalBikri",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "db:init": "node src/infrastructure/database/init-db.js",
+    "db:seed": "node src/infrastructure/database/seed-db.js"
+  },
+  "keywords": [
+    "bakimalbikri",
+    "nodejs",
+    "express",
+    "mysql",
+    "tidb-cloud",
+    "vercel"
+  ],
+  "author": "BakiMalBikri",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^8.7.5",
+    "firebase-admin": "^12.7.0",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "multer": "^1.4.5-lts.1",
+    "mysql2": "^3.9.7",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  }
+}
