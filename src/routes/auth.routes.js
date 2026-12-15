@@ -7,8 +7,25 @@ import { requireAuth } from '../middleware/auth.middleware.js';
 
 const router = express.Router();
 
+const ALLOWED_USER_TYPES = new Set(['buyer', 'seller', 'both']);
+
+// Ensure existing databases have user_type column
+pool
+  .query("ALTER TABLE users ADD COLUMN user_type ENUM('buyer', 'seller', 'both') DEFAULT 'both'")
+  .catch(() => {});
+
+function normalizeUserType(value, fallback = 'buyer') {
+  const v = String(value || '').toLowerCase().trim();
+  return ALLOWED_USER_TYPES.has(v) ? v : fallback;
+}
+
 function signTokens(user) {
-  const payload = { id: user.id, role: user.role, name: user.name };
+  const payload = {
+    id: user.id,
+    role: user.role,
+    name: user.name,
+    userType: user.user_type || user.userType || 'both',
+  };
   const accessToken = jwt.sign(
     payload,
     process.env.JWT_SECRET || 'change_this_bakimalbikri_jwt_secret_2026',
@@ -24,10 +41,11 @@ function signTokens(user) {
 
 router.post('/auth/register', async (req, res, next) => {
   try {
-    const { name, phoneOrEmail, password } = req.body;
+    const { name, phoneOrEmail, password, userType } = req.body;
     if (!name || !phoneOrEmail || !password) {
       return res.status(400).json({ error: 'name, phoneOrEmail, and password are required' });
     }
+    const resolvedType = normalizeUserType(userType, 'buyer');
     const [existing] = await pool.query('SELECT id FROM users WHERE phone_or_email = ?', [phoneOrEmail]);
     if (existing.length > 0) {
       return res.status(409).json({ error: 'Account already exists' });
@@ -35,10 +53,16 @@ router.post('/auth/register', async (req, res, next) => {
     const id = uuidv4();
     const passwordHash = await bcrypt.hash(password, 10);
     await pool.query(
-      'INSERT INTO users (id, name, phone_or_email, password_hash) VALUES (?, ?, ?, ?)',
-      [id, name, phoneOrEmail, passwordHash]
+      'INSERT INTO users (id, name, phone_or_email, password_hash, user_type) VALUES (?, ?, ?, ?, ?)',
+      [id, name, phoneOrEmail, passwordHash, resolvedType]
     );
-    const user = { id, name, phone_or_email: phoneOrEmail, role: 'user' };
+    const user = {
+      id,
+      name,
+      phoneOrEmail,
+      role: 'user',
+      userType: resolvedType,
+    };
     const tokens = signTokens(user);
     return res.status(201).json({ ...tokens, user });
   } catch (err) {
@@ -66,6 +90,7 @@ router.post('/auth/login', async (req, res, next) => {
         name: user.name,
         phoneOrEmail: user.phone_or_email,
         role: user.role,
+        userType: user.user_type || 'both',
         isVerified: Boolean(user.is_verified),
       },
     });

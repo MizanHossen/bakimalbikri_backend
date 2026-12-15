@@ -119,6 +119,14 @@ router.get('/listings/:id/compare', async (req, res, next) => {
 
 router.post('/listings', requireAuth, async (req, res, next) => {
   try {
+    const [userRows] = await pool.query('SELECT user_type FROM users WHERE id = ?', [req.user.id]);
+    const userType = userRows[0]?.user_type || req.user.userType || 'both';
+    if (userType === 'buyer') {
+      return res.status(403).json({
+        error: 'Only seller accounts can post listings. Switch your account type to Seller or Both.',
+      });
+    }
+
     const {
       title,
       category,

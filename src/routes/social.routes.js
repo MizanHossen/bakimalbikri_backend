@@ -89,7 +89,7 @@ router.post('/reports', requireAuth, async (req, res, next) => {
 router.get('/users/me', requireAuth, async (req, res, next) => {
   try {
     const [rows] = await pool.query(
-      'SELECT id, name, phone_or_email, bio, language, is_verified, verification_status, rating, reviews_count FROM users WHERE id = ?',
+      'SELECT id, name, phone_or_email, user_type, bio, language, is_verified, verification_status, rating, reviews_count FROM users WHERE id = ?',
       [req.user.id]
     );
     return res.json({ data: rows[0] });
@@ -100,12 +100,16 @@ router.get('/users/me', requireAuth, async (req, res, next) => {
 
 router.patch('/users/me', requireAuth, async (req, res, next) => {
   try {
-    const { name, bio, language } = req.body;
+    const { name, bio, language, userType } = req.body;
+    const allowed = ['buyer', 'seller', 'both'];
+    const validUserType = allowed.includes(String(userType || '').toLowerCase())
+      ? String(userType).toLowerCase()
+      : null;
     await pool.query(
-      'UPDATE users SET name = COALESCE(?, name), bio = COALESCE(?, bio), language = COALESCE(?, language) WHERE id = ?',
-      [name ?? null, bio ?? null, language ?? null, req.user.id]
+      'UPDATE users SET name = COALESCE(?, name), bio = COALESCE(?, bio), language = COALESCE(?, language), user_type = COALESCE(?, user_type) WHERE id = ?',
+      [name ?? null, bio ?? null, language ?? null, validUserType, req.user.id]
     );
-    return res.json({ updated: true });
+    return res.json({ updated: true, ...(validUserType ? { userType: validUserType } : {}) });
   } catch (err) {
     return next(err);
   }

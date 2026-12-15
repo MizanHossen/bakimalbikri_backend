@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS users (
   phone_or_email VARCHAR(160) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   role ENUM('user', 'admin') DEFAULT 'user',
+  user_type ENUM('buyer', 'seller', 'both') DEFAULT 'both',
   bio TEXT NULL,
   language ENUM('en', 'bn') DEFAULT 'en',
   is_verified TINYINT(1) DEFAULT 0,

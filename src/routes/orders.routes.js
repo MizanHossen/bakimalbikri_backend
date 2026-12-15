@@ -7,6 +7,14 @@ const router = express.Router();
 
 router.post('/orders', requireAuth, async (req, res, next) => {
   try {
+    const [userRows] = await pool.query('SELECT user_type FROM users WHERE id = ?', [req.user.id]);
+    const userType = userRows[0]?.user_type || req.user.userType || 'both';
+    if (userType === 'seller') {
+      return res.status(403).json({
+        error: 'Only buyer accounts can send buy requests. Switch your account type to Buyer or Both.',
+      });
+    }
+
     const { listingId, quantity = 1, offerPrice, fulfillmentType = 'Pickup', deliveryAddress = '', note = '' } =
       req.body;
     const [rows] = await pool.query('SELECT seller_id, price FROM listings WHERE id = ?', [listingId]);
