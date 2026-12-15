@@ -44,6 +44,59 @@ router.patch('/admin/verifications/:id', async (req, res, next) => {
   }
 });
 
+router.get('/admin/settings', async (_req, res, next) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM platform_settings WHERE id = 1');
+    const s = rows[0] || {};
+    return res.json({
+      serviceFeeEnabled: Boolean(s.service_fee_enabled),
+      serviceFeePercent: Number(s.service_fee_percent ?? 2),
+      feeBearer: s.fee_bearer || 'buyer',
+      sslcommerzEnabled: s.sslcommerz_enabled !== 0,
+      cashEnabled: s.cash_enabled !== 0,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.put('/admin/settings', async (req, res, next) => {
+  try {
+    const {
+      serviceFeeEnabled = false,
+      serviceFeePercent = 2,
+      feeBearer = 'buyer',
+      sslcommerzEnabled = true,
+      cashEnabled = true,
+    } = req.body;
+    const validBearer = feeBearer === 'seller' ? 'seller' : 'buyer';
+    const pct = Math.max(0, Math.min(50, Number(serviceFeePercent) || 0));
+    await pool.query(
+      `UPDATE platform_settings
+       SET service_fee_enabled = ?, service_fee_percent = ?, fee_bearer = ?,
+           sslcommerz_enabled = ?, cash_enabled = ?
+       WHERE id = 1`,
+      [
+        serviceFeeEnabled ? 1 : 0,
+        pct,
+        validBearer,
+        sslcommerzEnabled ? 1 : 0,
+        cashEnabled ? 1 : 0,
+      ]
+    );
+    return res.json({
+      updated: true,
+      serviceFeeEnabled: Boolean(serviceFeeEnabled),
+      serviceFeePercent: pct,
+      feeBearer: validBearer,
+      sslcommerzEnabled: Boolean(sslcommerzEnabled),
+      cashEnabled: Boolean(cashEnabled),
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 router.get('/admin/reports', async (_req, res, next) => {
   try {
     const [rows] = await pool.query(
@@ -63,6 +116,59 @@ router.patch('/admin/listings/:id/moderate', async (req, res, next) => {
     const { status = 'Hidden' } = req.body;
     await pool.query('UPDATE listings SET status = ? WHERE id = ?', [status, req.params.id]);
     return res.json({ updated: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.get('/admin/settings', async (_req, res, next) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM platform_settings WHERE id = 1');
+    const s = rows[0] || {};
+    return res.json({
+      serviceFeeEnabled: Boolean(s.service_fee_enabled),
+      serviceFeePercent: Number(s.service_fee_percent ?? 2),
+      feeBearer: s.fee_bearer || 'buyer',
+      sslcommerzEnabled: s.sslcommerz_enabled !== 0,
+      cashEnabled: s.cash_enabled !== 0,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.put('/admin/settings', async (req, res, next) => {
+  try {
+    const {
+      serviceFeeEnabled = false,
+      serviceFeePercent = 2,
+      feeBearer = 'buyer',
+      sslcommerzEnabled = true,
+      cashEnabled = true,
+    } = req.body;
+    const validBearer = feeBearer === 'seller' ? 'seller' : 'buyer';
+    const pct = Math.max(0, Math.min(50, Number(serviceFeePercent) || 0));
+    await pool.query(
+      `UPDATE platform_settings
+       SET service_fee_enabled = ?, service_fee_percent = ?, fee_bearer = ?,
+           sslcommerz_enabled = ?, cash_enabled = ?
+       WHERE id = 1`,
+      [
+        serviceFeeEnabled ? 1 : 0,
+        pct,
+        validBearer,
+        sslcommerzEnabled ? 1 : 0,
+        cashEnabled ? 1 : 0,
+      ]
+    );
+    return res.json({
+      updated: true,
+      serviceFeeEnabled: Boolean(serviceFeeEnabled),
+      serviceFeePercent: pct,
+      feeBearer: validBearer,
+      sslcommerzEnabled: Boolean(sslcommerzEnabled),
+      cashEnabled: Boolean(cashEnabled),
+    });
   } catch (err) {
     return next(err);
   }
