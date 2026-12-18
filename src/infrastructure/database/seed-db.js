@@ -81,6 +81,23 @@ async function seedDb() {
     );
   }
 
+  await pool.query(
+    `INSERT IGNORE INTO chat_threads (id, listing_id, buyer_id, seller_id, last_message)
+     VALUES
+       ('cht-1', 'lst-1', 'usr-3', 'usr-1', 'Yes, pickup van can reach before 4 PM.'),
+       ('cht-2', 'lst-2', 'usr-3', 'usr-2', 'Weight scale is available on site.')`
+  );
+
+  await pool.query(
+    `INSERT IGNORE INTO chat_messages (id, thread_id, sender_id, text)
+     VALUES
+       ('msg-1', 'cht-1', 'usr-3', 'Assalamu alaikum, are the 3,500 bricks still available?'),
+       ('msg-2', 'cht-1', 'usr-1', 'Walaikum assalam! Yes, all 3,500 are stacked at Mirpur 10.'),
+       ('msg-3', 'cht-1', 'usr-1', 'Yes, pickup van can reach before 4 PM.'),
+       ('msg-4', 'cht-2', 'usr-3', 'Can you do 80/kg if I take all 640 kg?'),
+       ('msg-5', 'cht-2', 'usr-2', 'Weight scale is available on site.')`
+  );
+
   console.log('Seed completed successfully.');
   await pool.end();
 }
