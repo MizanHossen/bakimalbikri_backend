@@ -95,8 +95,9 @@ router.delete('/admin/roles/:id', async (req, res, next) => {
 router.get('/admin/users', async (_req, res, next) => {
   try {
     const [rows] = await pool.query(
-      `SELECT u.id, u.name, u.phone_or_email, u.role, u.role_id, u.is_verified, u.is_blocked,
-              u.verification_status, u.rating, u.reviews_count, u.created_at,
+      `SELECT u.id, u.name, u.phone_or_email, u.role, u.role_id, u.account_type,
+              u.shop_name, u.shop_address, u.shop_category, u.trade_license,
+              u.is_verified, u.is_blocked, u.verification_status, u.rating, u.reviews_count, u.created_at,
               r.name AS role_name, r.slug AS role_slug
        FROM users u
        LEFT JOIN roles r ON r.id = u.role_id

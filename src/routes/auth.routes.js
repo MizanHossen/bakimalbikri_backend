@@ -41,11 +41,22 @@ function signTokens(user) {
 
 router.post('/auth/register', async (req, res, next) => {
   try {
-    const { name, phoneOrEmail, password, userType } = req.body;
+    const {
+      name,
+      phoneOrEmail,
+      password,
+      userType,
+      accountType = 'personal',
+      shopName = null,
+      shopAddress = null,
+      shopCategory = null,
+      tradeLicense = null,
+    } = req.body;
     if (!name || !phoneOrEmail || !password) {
       return res.status(400).json({ error: 'name, phoneOrEmail, and password are required' });
     }
-    const resolvedType = normalizeUserType(userType, 'buyer');
+    const resolvedAccountType = accountType === 'shop' ? 'shop' : 'personal';
+    const resolvedType = normalizeUserType(userType, resolvedAccountType === 'shop' ? 'both' : 'buyer');
     const [existing] = await pool.query('SELECT id FROM users WHERE phone_or_email = ?', [phoneOrEmail]);
     if (existing.length > 0) {
       return res.status(409).json({ error: 'Account already exists' });
@@ -53,8 +64,21 @@ router.post('/auth/register', async (req, res, next) => {
     const id = uuidv4();
     const passwordHash = await bcrypt.hash(password, 10);
     await pool.query(
-      'INSERT INTO users (id, name, phone_or_email, password_hash, user_type) VALUES (?, ?, ?, ?, ?)',
-      [id, name, phoneOrEmail, passwordHash, resolvedType]
+      `INSERT INTO users
+       (id, name, phone_or_email, password_hash, user_type, account_type, shop_name, shop_address, shop_category, trade_license)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        name,
+        phoneOrEmail,
+        passwordHash,
+        resolvedType,
+        resolvedAccountType,
+        shopName,
+        shopAddress,
+        shopCategory,
+        tradeLicense,
+      ]
     );
     const user = {
       id,
@@ -62,6 +86,11 @@ router.post('/auth/register', async (req, res, next) => {
       phoneOrEmail,
       role: 'user',
       userType: resolvedType,
+      accountType: resolvedAccountType,
+      shopName,
+      shopAddress,
+      shopCategory,
+      tradeLicense,
     };
     const tokens = signTokens(user);
     return res.status(201).json({ ...tokens, user });

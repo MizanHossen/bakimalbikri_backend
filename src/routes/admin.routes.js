@@ -54,6 +54,11 @@ router.get('/admin/settings', async (_req, res, next) => {
       feeBearer: s.fee_bearer || 'buyer',
       sslcommerzEnabled: s.sslcommerz_enabled !== 0,
       cashEnabled: s.cash_enabled !== 0,
+      personalCommissionPercent: Number(s.personal_commission_percent ?? 2),
+      shopCommissionPercent: Number(s.shop_commission_percent ?? 5),
+      leadUnlockFeeBdt: Number(s.lead_unlock_fee_bdt ?? 20),
+      featuredListingFeeBdt: Number(s.featured_listing_fee_bdt ?? 100),
+      shopMonthlyFeeBdt: Number(s.shop_monthly_fee_bdt ?? 500),
     });
   } catch (err) {
     return next(err);
@@ -68,13 +73,26 @@ router.put('/admin/settings', async (req, res, next) => {
       feeBearer = 'buyer',
       sslcommerzEnabled = true,
       cashEnabled = true,
+      personalCommissionPercent = 2,
+      shopCommissionPercent = 5,
+      leadUnlockFeeBdt = 20,
+      featuredListingFeeBdt = 100,
+      shopMonthlyFeeBdt = 500,
     } = req.body;
     const validBearer = feeBearer === 'seller' ? 'seller' : 'buyer';
     const pct = Math.max(0, Math.min(50, Number(serviceFeePercent) || 0));
+    const personalPct = Math.max(0, Math.min(50, Number(personalCommissionPercent) || 0));
+    const shopPct = Math.max(0, Math.min(50, Number(shopCommissionPercent) || 0));
+    const leadFee = Math.max(0, Number(leadUnlockFeeBdt) || 0);
+    const boostFee = Math.max(0, Number(featuredListingFeeBdt) || 0);
+    const monthlyFee = Math.max(0, Number(shopMonthlyFeeBdt) || 0);
+
     await pool.query(
       `UPDATE platform_settings
        SET service_fee_enabled = ?, service_fee_percent = ?, fee_bearer = ?,
-           sslcommerz_enabled = ?, cash_enabled = ?
+           sslcommerz_enabled = ?, cash_enabled = ?,
+           personal_commission_percent = ?, shop_commission_percent = ?,
+           lead_unlock_fee_bdt = ?, featured_listing_fee_bdt = ?, shop_monthly_fee_bdt = ?
        WHERE id = 1`,
       [
         serviceFeeEnabled ? 1 : 0,
@@ -82,6 +100,11 @@ router.put('/admin/settings', async (req, res, next) => {
         validBearer,
         sslcommerzEnabled ? 1 : 0,
         cashEnabled ? 1 : 0,
+        personalPct,
+        shopPct,
+        leadFee,
+        boostFee,
+        monthlyFee,
       ]
     );
     return res.json({
@@ -91,6 +114,11 @@ router.put('/admin/settings', async (req, res, next) => {
       feeBearer: validBearer,
       sslcommerzEnabled: Boolean(sslcommerzEnabled),
       cashEnabled: Boolean(cashEnabled),
+      personalCommissionPercent: personalPct,
+      shopCommissionPercent: shopPct,
+      leadUnlockFeeBdt: leadFee,
+      featuredListingFeeBdt: boostFee,
+      shopMonthlyFeeBdt: monthlyFee,
     });
   } catch (err) {
     return next(err);
@@ -131,6 +159,11 @@ router.get('/admin/settings', async (_req, res, next) => {
       feeBearer: s.fee_bearer || 'buyer',
       sslcommerzEnabled: s.sslcommerz_enabled !== 0,
       cashEnabled: s.cash_enabled !== 0,
+      personalCommissionPercent: Number(s.personal_commission_percent ?? 2),
+      shopCommissionPercent: Number(s.shop_commission_percent ?? 5),
+      leadUnlockFeeBdt: Number(s.lead_unlock_fee_bdt ?? 20),
+      featuredListingFeeBdt: Number(s.featured_listing_fee_bdt ?? 100),
+      shopMonthlyFeeBdt: Number(s.shop_monthly_fee_bdt ?? 500),
     });
   } catch (err) {
     return next(err);
@@ -145,13 +178,26 @@ router.put('/admin/settings', async (req, res, next) => {
       feeBearer = 'buyer',
       sslcommerzEnabled = true,
       cashEnabled = true,
+      personalCommissionPercent = 2,
+      shopCommissionPercent = 5,
+      leadUnlockFeeBdt = 20,
+      featuredListingFeeBdt = 100,
+      shopMonthlyFeeBdt = 500,
     } = req.body;
     const validBearer = feeBearer === 'seller' ? 'seller' : 'buyer';
     const pct = Math.max(0, Math.min(50, Number(serviceFeePercent) || 0));
+    const personalPct = Math.max(0, Math.min(50, Number(personalCommissionPercent) || 0));
+    const shopPct = Math.max(0, Math.min(50, Number(shopCommissionPercent) || 0));
+    const leadFee = Math.max(0, Number(leadUnlockFeeBdt) || 0);
+    const boostFee = Math.max(0, Number(featuredListingFeeBdt) || 0);
+    const monthlyFee = Math.max(0, Number(shopMonthlyFeeBdt) || 0);
+
     await pool.query(
       `UPDATE platform_settings
        SET service_fee_enabled = ?, service_fee_percent = ?, fee_bearer = ?,
-           sslcommerz_enabled = ?, cash_enabled = ?
+           sslcommerz_enabled = ?, cash_enabled = ?,
+           personal_commission_percent = ?, shop_commission_percent = ?,
+           lead_unlock_fee_bdt = ?, featured_listing_fee_bdt = ?, shop_monthly_fee_bdt = ?
        WHERE id = 1`,
       [
         serviceFeeEnabled ? 1 : 0,
@@ -159,6 +205,11 @@ router.put('/admin/settings', async (req, res, next) => {
         validBearer,
         sslcommerzEnabled ? 1 : 0,
         cashEnabled ? 1 : 0,
+        personalPct,
+        shopPct,
+        leadFee,
+        boostFee,
+        monthlyFee,
       ]
     );
     return res.json({
@@ -168,6 +219,11 @@ router.put('/admin/settings', async (req, res, next) => {
       feeBearer: validBearer,
       sslcommerzEnabled: Boolean(sslcommerzEnabled),
       cashEnabled: Boolean(cashEnabled),
+      personalCommissionPercent: personalPct,
+      shopCommissionPercent: shopPct,
+      leadUnlockFeeBdt: leadFee,
+      featuredListingFeeBdt: boostFee,
+      shopMonthlyFeeBdt: monthlyFee,
     });
   } catch (err) {
     return next(err);
