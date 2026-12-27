@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
 import { pool } from '../infrastructure/database/connection.js';
+import { sendOtpEmail } from '../infrastructure/email/mailer.js';
 import { requireAuth } from '../middleware/auth.middleware.js';
 
 const router = express.Router();
@@ -93,6 +94,26 @@ router.post('/auth/register', async (req, res, next) => {
       tradeLicense,
     };
     const tokens = signTokens(user);
+    if (String(phoneOrEmail).includes('@')) {
+      const otp = String(Math.floor(100000 + Math.random() * 900000));
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS otp_codes (
+          id VARCHAR(36) PRIMARY KEY,
+          target VARCHAR(160) NOT NULL,
+          otp_code VARCHAR(10) NOT NULL,
+          purpose VARCHAR(20) DEFAULT 'register',
+          expires_at DATETIME NOT NULL,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+      await pool.query(
+        'INSERT INTO otp_codes (id, target, otp_code, purpose, expires_at) VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE))',
+        [uuidv4(), phoneOrEmail, otp, 'register']
+      );
+      await sendOtpEmail({ to: phoneOrEmail, otp, purpose: 'register' }).catch((e) =>
+        console.warn('Register OTP email failed:', e.message)
+      );
+    }
     return res.status(201).json({ ...tokens, user });
   } catch (err) {
     return next(err);
@@ -128,20 +149,70 @@ router.post('/auth/login', async (req, res, next) => {
   }
 });
 
-router.post('/auth/verify-otp', async (req, res) => {
-  const { phoneOrEmail, otp } = req.body;
-  if (!phoneOrEmail || !otp) {
-    return res.status(400).json({ error: 'phoneOrEmail and otp are required' });
+router.post('/auth/verify-otp', async (req, res, next) => {
+  try {
+    const { phoneOrEmail, otp } = req.body;
+    if (!phoneOrEmail || !otp) {
+      return res.status(400).json({ error: 'phoneOrEmail and otp are required' });
+    }
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS otp_codes (
+        id VARCHAR(36) PRIMARY KEY,
+        target VARCHAR(160) NOT NULL,
+        otp_code VARCHAR(10) NOT NULL,
+        purpose VARCHAR(20) DEFAULT 'reset',
+        expires_at DATETIME NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    const [rows] = await pool.query(
+      'SELECT id FROM otp_codes WHERE target = ? AND otp_code = ? AND expires_at > NOW() ORDER BY created_at DESC LIMIT 1',
+      [phoneOrEmail, String(otp).trim()]
+    );
+    if (rows.length === 0) {
+      return res.status(400).json({ error: 'Invalid or expired OTP code' });
+    }
+    await pool.query('DELETE FROM otp_codes WHERE target = ?', [phoneOrEmail]);
+    return res.json({ verified: true, message: 'OTP verified' });
+  } catch (err) {
+    return next(err);
   }
-  return res.json({ verified: true, message: 'OTP verified' });
 });
 
-router.post('/auth/forgot-password', async (req, res) => {
-  const { phoneOrEmail } = req.body;
-  if (!phoneOrEmail) {
-    return res.status(400).json({ error: 'phoneOrEmail is required' });
+router.post('/auth/forgot-password', async (req, res, next) => {
+  try {
+    const { phoneOrEmail } = req.body;
+    if (!phoneOrEmail) {
+      return res.status(400).json({ error: 'phoneOrEmail is required' });
+    }
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS otp_codes (
+        id VARCHAR(36) PRIMARY KEY,
+        target VARCHAR(160) NOT NULL,
+        otp_code VARCHAR(10) NOT NULL,
+        purpose VARCHAR(20) DEFAULT 'reset',
+        expires_at DATETIME NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    await pool.query(
+      'INSERT INTO otp_codes (id, target, otp_code, purpose, expires_at) VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE))',
+      [uuidv4(), phoneOrEmail, otp, 'reset']
+    );
+    let emailSent = false;
+    if (String(phoneOrEmail).includes('@')) {
+      const result = await sendOtpEmail({ to: phoneOrEmail, otp, purpose: 'reset' });
+      emailSent = Boolean(result.sent);
+    }
+    return res.json({
+      sent: true,
+      emailSent,
+      message: emailSent ? 'OTP sent to your email' : 'Reset OTP generated',
+    });
+  } catch (err) {
+    return next(err);
   }
-  return res.json({ sent: true, message: 'Reset OTP sent' });
 });
 
 router.post('/auth/reset-password', async (req, res, next) => {
